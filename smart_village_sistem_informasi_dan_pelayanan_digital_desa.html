@@ -1,0 +1,1716 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMART VILLAGE — Sistem Informasi dan Pelayanan Digital Desa</title>
+    <!-- Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        emerald: {
+                            50: '#ecfdf5', 100: '#d1fae5', 200: '#a7f3d0', 300: '#6ee7b7',
+                            400: '#34d399', 500: '#10b981', 600: '#059669', 700: '#047857',
+                            800: '#065f46', 900: '#064e3b', 950: '#022c22',
+                        },
+                        navy: {
+                            800: '#1e293b', 900: '#0f172a', 950: '#020617'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- Leaflet.js -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- QRCode.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Print styles for Official Letter & Asset QR */
+        @media print {
+            body * { visibility: hidden; }
+            #print-area, #print-area * { visibility: visible; }
+            #print-area {
+                position: fixed;
+                left: 0; top: 0; width: 100%;
+                background: #fff !important;
+                padding: 20px !important;
+                margin: 0 !important;
+                box-shadow: none !important;
+                z-index: 99999;
+            }
+            .no-print { display: none !important; }
+        }
+
+        .sidebar-link.active {
+            background: linear-gradient(90deg, rgba(16,185,129,0.22) 0%, rgba(16,185,129,0.04) 100%);
+            border-left: 3px solid #10b981;
+            color: #ffffff;
+        }
+        .leaflet-container { z-index: 10; font-family: 'Inter', sans-serif; }
+        .fade-in { animation: fadeIn 0.2s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="text-slate-800 antialiased overflow-x-hidden">
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[9999] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- ==================== LOGIN / ROLE SELECTOR SCREEN ==================== -->
+    <div id="login-screen" class="fixed inset-0 z-[5000] bg-gradient-to-br from-navy-950 via-emerald-950 to-navy-900 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="w-full max-w-4xl bg-white/95 backdrop-blur rounded-2xl shadow-2xl overflow-hidden border border-white/20 grid md:grid-cols-5">
+            <!-- Brand Panel -->
+            <div class="md:col-span-2 bg-gradient-to-br from-emerald-800 to-navy-900 text-white p-8 flex flex-col justify-between">
+                <div>
+                    <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-white/10 border border-white/20 mb-5">
+                        <i class="fa-solid fa-landmark-dome text-3xl text-emerald-300"></i>
+                    </div>
+                    <h1 class="text-2xl font-extrabold tracking-tight leading-tight">SMART VILLAGE</h1>
+                    <p class="text-emerald-200 text-xs uppercase tracking-widest mt-1 font-semibold">Sistem Informasi & Pelayanan Digital Desa</p>
+                    <div class="mt-6 pt-6 border-t border-white/15 space-y-2 text-sm text-emerald-50/90">
+                        <p class="font-semibold text-white" id="login-desa-nama">Desa Air Duren</p>
+                        <p class="text-xs text-emerald-200/80" id="login-desa-wilayah">Kec. Mendo Barat, Kab. Bangka<br>Prov. Kepulauan Bangka Belitung</p>
+                    </div>
+                </div>
+                <div class="mt-8 text-[11px] text-emerald-200/70">
+                    <i class="fa-solid fa-shield-halved mr-1"></i> Prototipe Terpadu Berbasis RBAC &amp; LocalStorage
+                </div>
+            </div>
+
+            <!-- Role Selector Panel -->
+            <div class="md:col-span-3 p-6 sm:p-8 flex flex-col justify-center">
+                <h2 class="text-xl font-bold text-slate-800">Pilih Peran Akses</h2>
+                <p class="text-sm text-slate-500 mt-1 mb-5">Simulasi login cepat dengan pembatasan hak akses (RBAC) sesuai jabatan.</p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="login-role-grid">
+                    <!-- Rendered dynamically -->
+                </div>
+
+                <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
+                    <span>Data tersimpan lokal di browser Anda</span>
+                    <span class="font-medium text-emerald-700"><i class="fa-solid fa-circle-check mr-1"></i>Siap Digunakan</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MAIN APP SHELL ==================== -->
+    <div id="app-shell" class="hidden min-h-screen flex">
+        <!-- Mobile Sidebar Backdrop -->
+        <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-30 lg:hidden hidden"></div>
+
+        <!-- Sidebar -->
+        <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-64 bg-navy-900 text-slate-300 flex flex-col transition-transform duration-200 -translate-x-full lg:translate-x-0 shrink-0 shadow-xl">
+            <!-- Brand Header -->
+            <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-700 flex items-center justify-center text-white shadow-lg shadow-emerald-900/50 shrink-0">
+                        <i class="fa-solid fa-landmark-dome text-lg"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="text-sm font-extrabold text-white tracking-wide truncate">SMART VILLAGE</div>
+                        <div class="text-[11px] text-emerald-400 font-medium truncate" id="sidebar-desa-nama">Desa Air Duren</div>
+                    </div>
+                </div>
+                <button onclick="toggleSidebar(false)" class="lg:hidden text-slate-400 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Navigation Menu -->
+            <nav id="sidebar-nav" class="flex-1 overflow-y-auto py-3 px-2 space-y-0.5 text-sm">
+                <!-- Dynamically generated based on RBAC -->
+            </nav>
+
+            <!-- User Footer Card -->
+            <div class="p-3 border-t border-white/10 bg-navy-950/60">
+                <div class="flex items-center gap-3 px-2 py-1.5">
+                    <div id="sidebar-user-avatar" class="w-9 h-9 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shrink-0">A</div>
+                    <div class="min-w-0 flex-1">
+                        <div id="sidebar-user-name" class="text-xs font-semibold text-white truncate">Admin Utama</div>
+                        <div id="sidebar-user-role" class="text-[10px] text-emerald-400 uppercase tracking-wider truncate">Administrator</div>
+                    </div>
+                    <button onclick="logout()" title="Ganti Peran / Keluar" class="text-slate-400 hover:text-rose-400 p-1.5 rounded-lg hover:bg-white/5 transition">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Column -->
+        <div class="flex-1 flex flex-col min-w-0">
+            <!-- Top Header -->
+            <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <button onclick="toggleSidebar(true)" class="lg:hidden w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+                    <div class="min-w-0">
+                        <h1 id="page-title" class="text-base sm:text-lg font-bold text-slate-800 truncate">Dashboard Desa</h1>
+                        <p id="page-subtitle" class="text-[11px] sm:text-xs text-slate-500 truncate hidden sm:block">Ringkasan informasi dan pelayanan digital terpadu</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                    <!-- Quick Verify QR Button -->
+                    <button onclick="openVerifyQRModal()" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 text-xs font-semibold transition">
+                        <i class="fa-solid fa-qrcode"></i> Verifikasi Surat
+                    </button>
+
+                    <!-- Quick Role Switcher -->
+                    <div class="flex items-center gap-1.5 bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1.5">
+                        <i class="fa-solid fa-user-shield text-emerald-700 text-xs hidden sm:inline"></i>
+                        <select id="header-role-select" onchange="switchRole(this.value)" class="bg-transparent text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer pr-1">
+                            <option value="admin">Admin Utama</option>
+                            <option value="kades">Kepala Desa</option>
+                            <option value="sekdes">Sekretaris Desa</option>
+                            <option value="perangkat">Perangkat Desa</option>
+                            <option value="masyarakat">Masyarakat</option>
+                        </select>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Content Area -->
+            <main id="main-content" class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
+                <!-- Dynamic views injected here -->
+            </main>
+
+            <!-- Footer -->
+            <footer class="px-4 sm:px-6 py-4 border-t border-slate-200 bg-white text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2">
+                <div>&copy; <span id="footer-year">2026</span> <strong class="text-slate-700" id="footer-desa-nama">Pemerintah Desa Air Duren</strong> &bull; SMART VILLAGE v2.0</div>
+                <div>Diselaraskan dengan standar tata kelola digital desa</div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- ==================== GLOBAL MODAL CONTAINER ==================== -->
+    <div id="modal-overlay" class="fixed inset-0 z-[2000] bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 overflow-y-auto">
+        <div id="modal-box" class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden my-auto fade-in">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <h3 id="modal-title" class="text-base font-bold text-slate-800">Judul Modal</h3>
+                <button onclick="closeModal()" class="w-8 h-8 rounded-lg hover:bg-slate-200 flex items-center justify-center text-slate-500">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="modal-body" class="p-6 max-h-[75vh] overflow-y-auto"></div>
+            <div id="modal-footer" class="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2"></div>
+        </div>
+    </div>
+
+    <!-- ==================== HIDDEN PRINT AREA ==================== -->
+    <div id="print-area" class="hidden"></div>
+
+    <!-- ==================== APPLICATION SCRIPT ==================== -->
+    <script>
+        /* =========================================================
+           1. CONFIGURATION & RBAC DEFINITIONS
+           ========================================================= */
+        const DB_KEY = 'smart_village_air_duren_v2';
+
+        const ROLES = {
+            admin: {
+                id: 'admin', label: 'Admin Utama', desc: 'Akses penuh seluruh modul, pengaturan & backup',
+                color: 'bg-emerald-700', badge: 'bg-emerald-100 text-emerald-800', icon: 'fa-shield-halved',
+                user: 'Budi Santoso', menus: ['dashboard','penduduk','surat','keuangan','pengaduan','absensi','arsip','aset','bansos','peta','umkm','informasi','pengaturan']
+            },
+            kades: {
+                id: 'kades', label: 'Kepala Desa', desc: 'Pantau laporan, setujui/TTD surat & evaluasi',
+                color: 'bg-navy-900', badge: 'bg-slate-200 text-slate-800', icon: 'fa-user-tie',
+                user: 'H. Darmawan, S.IP', menus: ['dashboard','surat','keuangan','pengaduan','aset','bansos','peta','umkm','informasi']
+            },
+            sekdes: {
+                id: 'sekdes', label: 'Sekretaris Desa', desc: 'Administrasi, verifikasi surat, penduduk & arsip',
+                color: 'bg-teal-700', badge: 'bg-teal-100 text-teal-800', icon: 'fa-file-signature',
+                user: 'Rina Kartika, S.AP', menus: ['dashboard','penduduk','surat','keuangan','arsip','absensi','bansos','informasi']
+            },
+            perangkat: {
+                id: 'perangkat', label: 'Perangkat Desa', desc: 'Kelola data penduduk, surat, absensi & pengaduan',
+                color: 'bg-sky-700', badge: 'bg-sky-100 text-sky-800', icon: 'fa-users-gear',
+                user: 'Andi Saputra', menus: ['dashboard','penduduk','surat','absensi','pengaduan','aset','umkm','peta']
+            },
+            masyarakat: {
+                id: 'masyarakat', label: 'Masyarakat', desc: 'Ajukan surat, aduan, cek UMKM & info publik',
+                color: 'bg-amber-600', badge: 'bg-amber-100 text-amber-800', icon: 'fa-user',
+                user: 'Warga Desa', menus: ['dashboard','surat','pengaduan','peta','umkm','informasi']
+            }
+        };
+
+        const MENU_ITEMS = [
+            { id: 'dashboard', label: 'Dashboard Desa', sub: 'Ringkasan statistik & grafik desa', icon: 'fa-gauge-high' },
+            { id: 'penduduk', label: 'Data Penduduk', sub: 'Kependudukan & ekstraksi NIK otomatis', icon: 'fa-users' },
+            { id: 'surat', label: 'Pelayanan Surat', sub: 'Pengajuan, verifikasi, QR Code & cetak', icon: 'fa-envelope-open-text' },
+            { id: 'keuangan', label: 'Keuangan Desa', sub: 'Buku kas APBDes & realisasi anggaran', icon: 'fa-wallet' },
+            { id: 'pengaduan', label: 'Pengaduan', sub: 'Aspirasi & laporan masyarakat', icon: 'fa-bullhorn' },
+            { id: 'absensi', label: 'Absensi Pegawai', sub: 'Check-In/Out harian perangkat desa', icon: 'fa-fingerprint' },
+            { id: 'arsip', label: 'Arsip Digital', sub: 'Perdes, SK Kades & surat resmi', icon: 'fa-folder-open' },
+            { id: 'aset', label: 'Aset Desa', sub: 'Inventaris & cetak QR Code aset', icon: 'fa-boxes-stacked' },
+            { id: 'bansos', label: 'Bantuan Sosial', sub: 'Penerima BLT-DD, PKH & BPNT', icon: 'fa-hand-holding-heart' },
+            { id: 'peta', label: 'Peta Digital', sub: 'Peta interaktif OpenStreetMap desa', icon: 'fa-map-location-dot' },
+            { id: 'umkm', label: 'UMKM Desa', sub: 'Katalog produk & usaha lokal warga', icon: 'fa-store' },
+            { id: 'informasi', label: 'Informasi Desa', sub: 'Profil, visi misi, struktur & berita', icon: 'fa-newspaper' },
+            { id: 'pengaturan', label: 'Pengaturan & Backup', sub: 'Identitas desa, JSON Backup & Restore', icon: 'fa-gear' }
+        ];
+
+        /* =========================================================
+           2. DEFAULT SAMPLE DATA (Desa Air Duren, Mendo Barat)
+           ========================================================= */
+        function getDefaultDB() {
+            const today = new Date().toISOString().split('T')[0];
+            return {
+                settings: {
+                    namaDesa: 'Desa Air Duren',
+                    kecamatan: 'Kecamatan Mendo Barat',
+                    kabupaten: 'Kabupaten Bangka',
+                    provinsi: 'Provinsi Kepulauan Bangka Belitung',
+                    kodePos: '33173',
+                    alamatKantor: 'Jl. Raya Air Duren No. 01, Mendo Barat, Bangka',
+                    email: 'pemdes.airduren@bangka.go.id',
+                    telepon: '(0717) 421008',
+                    kepalaDesa: 'H. Darmawan, S.IP',
+                    sekdes: 'Rina Kartika, S.AP',
+                    lat: -2.2120,
+                    lng: 106.0380,
+                    visi: 'Terwujudnya Desa Air Duren yang Maju, Mandiri, Sejahtera, Religius, dan Berbasis Pelayanan Digital.',
+                    misi: [
+                        'Meningkatkan kualitas pelayanan publik yang cepat, transparan, dan akuntabel berbasis teknologi digital.',
+                        'Memperkuat perekonomian masyarakat melalui pemberdayaan UMKM lokal dan pertanian berkelanjutan.',
+                        'Membangun infrastruktur desa yang merata di seluruh dusun.',
+                        'Meningkatkan kualitas sumber daya manusia, pendidikan, dan kesehatan masyarakat.'
+                    ]
+                },
+                penduduk: [
+                    { id: 1, nik: '1901051205850001', nama: 'Ahmad Fauzi', jk: 'L', tglLahir: '1985-05-12', dusun: 'Dusun I Air Duren', alamat: 'RT 01 / RW 01', pekerjaan: 'Petani Lada', statusKawin: 'Kawin' },
+                    { id: 2, nik: '1901055408920002', nama: 'Siti Aminah', jk: 'P', tglLahir: '1992-08-14', dusun: 'Dusun I Air Duren', alamat: 'RT 02 / RW 01', pekerjaan: 'Pedagang', statusKawin: 'Kawin' },
+                    { id: 3, nik: '1901052303990003', nama: 'Rizky Pratama', jk: 'L', tglLahir: '1999-03-23', dusun: 'Dusun II Sinar Jaya', alamat: 'RT 03 / RW 02', pekerjaan: 'Wiraswasta', statusKawin: 'Belum Kawin' },
+                    { id: 4, nik: '1901056111780004', nama: 'Nurhayati', jk: 'P', tglLahir: '1978-11-21', dusun: 'Dusun II Sinar Jaya', alamat: 'RT 04 / RW 02', pekerjaan: 'Ibu Rumah Tangga', statusKawin: 'Kawin' },
+                    { id: 5, nik: '1901050507630005', nama: 'M. Yusuf', jk: 'L', tglLahir: '1963-07-05', dusun: 'Dusun III Mekar Sari', alamat: 'RT 05 / RW 03', pekerjaan: 'Pensiunan', statusKawin: 'Kawin' },
+                    { id: 6, nik: '1901054802050006', nama: 'Putri Wulandari', jk: 'P', tglLahir: '2005-02-08', dusun: 'Dusun III Mekar Sari', alamat: 'RT 06 / RW 03', pekerjaan: 'Pelajar/Mahasiswa', statusKawin: 'Belum Kawin' }
+                ],
+                surat: [
+                    { id: 1, kode: 'SRV-2026-001', nomor: '470/001/AD/XII/2026', jenis: 'Surat Keterangan Domisili', nik: '1901051205850001', nama: 'Ahmad Fauzi', keperluan: 'Persyaratan administrasi perbankan', tanggal: '2026-12-27', status: 'Selesai', catatan: 'Telah ditandatangani Kades.' },
+                    { id: 2, kode: 'SRV-2026-002', nomor: '510/002/AD/XII/2026', jenis: 'Surat Keterangan Usaha (SKU)', nik: '1901055408920002', nama: 'Siti Aminah', keperluan: 'Pengajuan KUR UMKM', tanggal: '2026-12-29', status: 'Verifikasi Sekdes', catatan: 'Berkas lengkap, menunggu persetujuan.' },
+                    { id: 3, kode: 'SRV-2026-003', nomor: '400/003/AD/XII/2026', jenis: 'Surat Keterangan Tidak Mampu (SKTM)', nik: '1901056111780004', nama: 'Nurhayati', keperluan: 'Pengajuan beasiswa pendidikan anak', tanggal: today, status: 'Diajukan', catatan: '' }
+                ],
+                keuangan: [
+                    { id: 1, tanggal: '2026-11-05', tipe: 'Pendapatan', kategori: 'Dana Desa (DD)', uraian: 'Penyaluran Dana Desa Tahap III TA 2026', jumlah: 325000000 },
+                    { id: 2, tanggal: '2026-11-12', tipe: 'Pendapatan', kategori: 'ADD', uraian: 'Alokasi Dana Desa Triwulan IV', jumlah: 145000000 },
+                    { id: 3, tanggal: '2026-11-20', tipe: 'Pembangunan', kategori: 'Infrastruktur', uraian: 'Pengaspalan jalan lingkungan Dusun I', jumlah: 118500000 },
+                    { id: 4, tanggal: '2026-12-02', tipe: 'Belanja', kategori: 'Operasional', uraian: 'Penghasilan tetap perangkat desa Desember', jumlah: 38000000 },
+                    { id: 5, tanggal: '2026-12-10', tipe: 'Belanja', kategori: 'Sosial', uraian: 'Penyaluran BLT-DD bulan Desember 2026', jumlah: 24000000 },
+                    { id: 6, tanggal: '2026-12-18', tipe: 'Pembangunan', kategori: 'Kesehatan', uraian: 'Renovasi Posyandu Dusun II Sinar Jaya', jumlah: 42500000 }
+                ],
+                pengaduan: [
+                    { id: 1, tanggal: '2026-12-22', pelapor: 'Rizky Pratama', kategori: 'Infrastruktur', lokasi: 'Jl. Dusun II RT 03', deskripsi: 'Lampu penerangan jalan umum di dekat simpang masjid padam sejak 3 hari lalu.', status: 'Diproses', tanggapan: 'Tim teknis desa sudah menjadwalkan penggantian lampu LED besok pagi.' },
+                    { id: 2, tanggal: '2026-12-28', pelapor: 'M. Yusuf', kategori: 'Kebersihan', lokasi: 'Saluran Air RT 05', deskripsi: 'Drainase tersumbat ranting dan sampah plastik sehingga air meluap saat hujan deras.', status: 'Diterima', tanggapan: '' }
+                ],
+                pegawai: [
+                    { id: 1, nip: '197501012005011001', nama: 'H. Darmawan, S.IP', jabatan: 'Kepala Desa' },
+                    { id: 2, nip: '198604122010012002', nama: 'Rina Kartika, S.AP', jabatan: 'Sekretaris Desa' },
+                    { id: 3, nip: '199108082018011003', nama: 'Andi Saputra', jabatan: 'Kasi Pemerintahan' },
+                    { id: 4, nip: '199402192019012004', nama: 'Dewi Lestari', jabatan: 'Kaur Keuangan' }
+                ],
+                absensi: [
+                    { id: 1, pegawaiId: 1, nama: 'H. Darmawan, S.IP', tanggal: today, checkIn: '07:45', checkOut: '', status: 'Hadir' },
+                    { id: 2, pegawaiId: 2, nama: 'Rina Kartika, S.AP', tanggal: today, checkIn: '07:52', checkOut: '', status: 'Hadir' }
+                ],
+                arsip: [
+                    { id: 1, nomor: '04/PERDES/AD/2026', judul: 'Peraturan Desa tentang APBDes Tahun Anggaran 2026', kategori: 'Perdes', tanggal: '2026-01-15', url: '#' },
+                    { id: 2, nomor: '188.45/12/SK/AD/2026', judul: 'SK Kepala Desa tentang Pembentukan Tim Digitalisasi Desa', kategori: 'SK Kades', tanggal: '2026-03-10', url: '#' },
+                    { id: 3, nomor: '005/142/AD/XII/2026', judul: 'Undangan Musyawarah Perencanaan Pembangunan Desa (Musrenbangdes)', kategori: 'Surat Keluar', tanggal: '2026-12-20', url: '#' }
+                ],
+                aset: [
+                    { id: 1, kode: 'AST-AD-001', nama: 'Mobil Siaga Desa (Ambulance)', kategori: 'Kendaraan', kondisi: 'Baik', nilai: 245000000, lokasi: 'Garasi Kantor Desa' },
+                    { id: 2, kode: 'AST-AD-002', nama: 'Laptop Operasional Pelayanan (2 Unit)', kategori: 'Elektronik', kondisi: 'Baik', nilai: 19500000, lokasi: 'Ruang Pelayanan' },
+                    { id: 3, kode: 'AST-AD-003', nama: 'Tenda & Kursi Acara Desa', kategori: 'Sarana Umum', kondisi: 'Perlu Perbaikan', nilai: 14000000, lokasi: 'Gudang Balai Desa' }
+                ],
+                bansos: [
+                    { id: 1, nik: '1901056111780004', nama: 'Nurhayati', program: 'PKH', periode: 'Desember 2026', nominal: 600000, status: 'Tersalurkan' },
+                    { id: 2, nik: '1901050507630005', nama: 'M. Yusuf', program: 'BLT-DD', periode: 'Desember 2026', nominal: 300000, status: 'Tersalurkan' },
+                    { id: 3, nik: '1901051205850001', nama: 'Ahmad Fauzi', program: 'BPNT', periode: 'Desember 2026', nominal: 200000, status: 'Belum Diambil' }
+                ],
+                peta: [
+                    { id: 1, nama: 'Kantor Desa Air Duren', kategori: 'Pemerintahan', lat: -2.2120, lng: 106.0380, ket: 'Pusat pelayanan administrasi & informasi desa' },
+                    { id: 2, nama: 'Posyandu & Pustu Dusun II', kategori: 'Fasilitas Umum', lat: -2.2085, lng: 106.0415, ket: 'Layanan kesehatan ibu, anak, dan lansia' },
+                    { id: 3, nama: 'UMKM Keripik & Lada Air Duren', kategori: 'UMKM', lat: -2.2155, lng: 106.0342, ket: 'Sentra olahan lada putih & makanan ringan khas Bangka' },
+                    { id: 4, nama: 'Proyek Pengaspalan Dusun I', kategori: 'Pembangunan', lat: -2.2102, lng: 106.0320, ket: 'Peningkatan akses jalan sepanjang 450 meter' }
+                ],
+                umkm: [
+                    { id: 1, nama: 'Lada Putih Asli Air Duren', pemilik: 'Ahmad Fauzi', kategori: 'Pertanian', harga: 'Rp 85.000 / 500g', wa: '6281271001122', deskripsi: 'Lada putih murni khas Pulau Bangka hasil kebun sendiri, bersih dan aromatik.' },
+                    { id: 2, nama: 'Kemplang Panggang Mak Siti', pemilik: 'Siti Aminah', kategori: 'Kuliner', harga: 'Rp 25.000 / bungkus', wa: '6281367003344', deskripsi: 'Kemplang ikan tenggiri asli dipanggang tradisional lengkap dengan sambal belacan.' },
+                    { id: 3, nama: 'Madu Hutan Mendo Barat', pemilik: 'Rizky Pratama', kategori: 'Produk Alami', harga: 'Rp 120.000 / botol', wa: '6285268005566', deskripsi: 'Madu hutan alami tanpa campuran langsung dari kawasan hutan lestari desa.' }
+                ],
+                berita: [
+                    { id: 1, tanggal: '2026-12-26', kategori: 'Pengumuman', judul: 'Jadwal Penyaluran BLT-DD Tahap Akhir Tahun 2026', isi: 'Diberitahukan kepada seluruh Keluarga Penerima Manfaat (KPM) agar hadir di Balai Desa pada 30 Desember 2026 membawa KTP & KK asli.' },
+                    { id: 2, tanggal: '2026-12-18', kategori: 'Kegiatan', judul: 'Gotong Royong Kebersihan Lingkungan Menyambut Tahun Baru', isi: 'Pemerintah desa mengajak seluruh warga Dusun I, II, dan III berpartisipasi dalam kerja bakti membersihkan saluran air.' }
+                ],
+                struktur: [
+                    { jabatan: 'Kepala Desa', nama: 'H. Darmawan, S.IP' },
+                    { jabatan: 'Sekretaris Desa', nama: 'Rina Kartika, S.AP' },
+                    { jabatan: 'Kasi Pemerintahan', nama: 'Andi Saputra' },
+                    { jabatan: 'Kaur Keuangan', nama: 'Dewi Lestari' }
+                ]
+            };
+        }
+
+        /* =========================================================
+           3. STATE MANAGEMENT & LOCALSTORAGE
+           ========================================================= */
+        let DB = loadDB();
+        let currentRole = null;
+        let currentMenu = 'dashboard';
+        let activeCharts = [];
+        let leafletMap = null;
+
+        function loadDB() {
+            try {
+                const raw = localStorage.getItem(DB_KEY);
+                if (raw) return JSON.parse(raw);
+            } catch (e) { console.error(e); }
+            const def = getDefaultDB();
+            localStorage.setItem(DB_KEY, JSON.stringify(def));
+            return def;
+        }
+        function saveDB() {
+            localStorage.setItem(DB_KEY, JSON.stringify(DB));
+            syncBrandText();
+        }
+        function nextId(arr) { return arr.length ? Math.max(...arr.map(x => x.id)) + 1 : 1; }
+        function formatRp(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); }
+        function toast(msg, type = 'success') {
+            const colors = {
+                success: 'bg-emerald-700 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-navy-900 text-white',
+                warning: 'bg-amber-600 text-white'
+            };
+            const icons = {
+                success: 'fa-circle-check', error: 'fa-circle-exclamation', info: 'fa-circle-info', warning: 'fa-triangle-exclamation'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-medium fade-in ${colors[type] || colors.info}`;
+            el.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${msg}</span>`;
+            document.getElementById('toast-container').appendChild(el);
+            setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 3200);
+        }
+
+        function syncBrandText() {
+            const s = DB.settings;
+            document.getElementById('login-desa-nama').textContent = s.namaDesa;
+            document.getElementById('login-desa-wilayah').innerHTML = `${s.kecamatan}, ${s.kabupaten}<br>${s.provinsi}`;
+            document.getElementById('sidebar-desa-nama').textContent = s.namaDesa;
+            document.getElementById('footer-desa-nama').textContent = 'Pemerintah ' + s.namaDesa;
+        }
+
+        /* =========================================================
+           4. LOGIN / RBAC / NAVIGATION
+           ========================================================= */
+        function renderLoginRoles() {
+            const grid = document.getElementById('login-role-grid');
+            grid.innerHTML = Object.values(ROLES).map(r => `
+                <button onclick="loginAs('${r.id}')" class="text-left p-4 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 hover:shadow-md transition group flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-xl ${r.color} text-white flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                        <i class="fa-solid ${r.icon}"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="font-bold text-sm text-slate-800 group-hover:text-emerald-800">${r.label}</div>
+                        <div class="text-[11px] text-slate-500 leading-snug mt-0.5">${r.desc}</div>
+                    </div>
+                </button>
+            `).join('');
+        }
+
+        function loginAs(roleId) {
+            currentRole = roleId;
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('app-shell').classList.remove('hidden');
+            document.getElementById('header-role-select').value = roleId;
+            updateUserUI();
+            buildSidebar();
+            const allowed = ROLES[roleId].menus;
+            navigate(allowed.includes(currentMenu) ? currentMenu : allowed[0]);
+            toast(`Masuk sebagai ${ROLES[roleId].label}`, 'info');
+        }
+
+        function switchRole(roleId) {
+            currentRole = roleId;
+            updateUserUI();
+            buildSidebar();
+            const allowed = ROLES[roleId].menus;
+            navigate(allowed.includes(currentMenu) ? currentMenu : allowed[0]);
+            toast(`Beralih peran ke ${ROLES[roleId].label}`, 'info');
+        }
+
+        function logout() {
+            currentRole = null;
+            document.getElementById('app-shell').classList.add('hidden');
+            document.getElementById('login-screen').classList.remove('hidden');
+        }
+
+        function updateUserUI() {
+            const r = ROLES[currentRole];
+            document.getElementById('sidebar-user-avatar').textContent = r.user.charAt(0).toUpperCase();
+            document.getElementById('sidebar-user-name').textContent = r.user;
+            document.getElementById('sidebar-user-role').textContent = r.label;
+        }
+
+        function buildSidebar() {
+            const allowed = ROLES[currentRole].menus;
+            const nav = document.getElementById('sidebar-nav');
+            nav.innerHTML = MENU_ITEMS.filter(m => allowed.includes(m.id)).map(m => `
+                <button onclick="navigate('${m.id}')" data-menu="${m.id}" class="sidebar-link w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-left hover:bg-white/5 hover:text-white transition ${currentMenu === m.id ? 'active' : ''}">
+                    <i class="fa-solid ${m.icon} w-5 text-center text-emerald-400"></i>
+                    <span class="font-medium truncate">${m.label}</span>
+                </button>
+            `).join('');
+        }
+
+        function toggleSidebar(open) {
+            const sb = document.getElementById('sidebar');
+            const bd = document.getElementById('sidebar-backdrop');
+            if (open) {
+                sb.classList.remove('-translate-x-full');
+                bd.classList.remove('hidden');
+            } else {
+                sb.classList.add('-translate-x-full');
+                bd.classList.add('hidden');
+            }
+        }
+
+        function destroyCharts() {
+            activeCharts.forEach(c => { try { c.destroy(); } catch(e){} });
+            activeCharts = [];
+        }
+
+        function navigate(menuId) {
+            destroyCharts();
+            if (leafletMap) { leafletMap.remove(); leafletMap = null; }
+            currentMenu = menuId;
+            toggleSidebar(false);
+
+            const info = MENU_ITEMS.find(m => m.id === menuId) || MENU_ITEMS[0];
+            document.getElementById('page-title').textContent = info.label;
+            document.getElementById('page-subtitle').textContent = info.sub;
+
+            document.querySelectorAll('.sidebar-link').forEach(el => {
+                el.classList.toggle('active', el.dataset.menu === menuId);
+            });
+
+            const c = document.getElementById('main-content');
+            c.innerHTML = '';
+            const renderers = {
+                dashboard: renderDashboard,
+                penduduk: renderPenduduk,
+                surat: renderSurat,
+                keuangan: renderKeuangan,
+                pengaduan: renderPengaduan,
+                absensi: renderAbsensi,
+                arsip: renderArsip,
+                aset: renderAset,
+                bansos: renderBansos,
+                peta: renderPeta,
+                umkm: renderUMKM,
+                informasi: renderInformasi,
+                pengaturan: renderPengaturan
+            };
+            (renderers[menuId] || renderDashboard)(c);
+        }
+
+        /* =========================================================
+           5. MODAL HELPERS
+           ========================================================= */
+        function openModal(title, bodyHtml, footerHtml = '', maxW = 'max-w-2xl') {
+            document.getElementById('modal-box').className = `bg-white rounded-2xl shadow-2xl w-full ${maxW} overflow-hidden my-auto fade-in`;
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-body').innerHTML = bodyHtml;
+            document.getElementById('modal-footer').innerHTML = footerHtml;
+            const ov = document.getElementById('modal-overlay');
+            ov.classList.remove('hidden');
+            ov.classList.add('flex');
+        }
+        function closeModal() {
+            const ov = document.getElementById('modal-overlay');
+            ov.classList.add('hidden');
+            ov.classList.remove('flex');
+        }
+
+        function exportCSV(filename, headers, rows) {
+            const csv = [headers.join(','), ...rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = filename; a.click();
+            URL.revokeObjectURL(url);
+            toast(`Berhasil mengekspor ${filename}`);
+        }
+
+        /* =========================================================
+           6. MODULE 1: DASHBOARD DESA
+           ========================================================= */
+        function calcKeuanganSaldo() {
+            let masuk = 0, keluar = 0;
+            DB.keuangan.forEach(t => {
+                if (t.tipe === 'Pendapatan') masuk += Number(t.jumlah);
+                else keluar += Number(t.jumlah);
+            });
+            return { masuk, keluar, saldo: masuk - keluar };
+        }
+
+        function renderDashboard(c) {
+            const { masuk, keluar, saldo } = calcKeuanganSaldo();
+            const suratProses = DB.surat.filter(s => s.status !== 'Selesai').length;
+            const suratSelesai = DB.surat.filter(s => s.status === 'Selesai').length;
+
+            c.innerHTML = `
+                <div class="fade-in space-y-6">
+                    <!-- Welcome Banner -->
+                    <div class="bg-gradient-to-r from-emerald-800 via-emerald-700 to-navy-900 rounded-2xl p-6 text-white shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 text-emerald-100 text-xs font-medium mb-3">
+                                <i class="fa-solid fa-sparkles"></i> Selamat datang, ${ROLES[currentRole].user} (${ROLES[currentRole].label})
+                            </div>
+                            <h2 class="text-2xl font-extrabold tracking-tight">${DB.settings.namaDesa}</h2>
+                            <p class="text-emerald-100/90 text-sm mt-1">${DB.settings.kecamatan}, ${DB.settings.kabupaten} &bull; ${DB.settings.provinsi}</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="navigate('surat')" class="px-4 py-2.5 rounded-xl bg-white text-emerald-900 hover:bg-emerald-50 text-xs font-bold shadow transition">
+                                <i class="fa-solid fa-file-circle-plus mr-1.5"></i>Layanan Surat
+                            </button>
+                            <button onclick="navigate('peta')" class="px-4 py-2.5 rounded-xl bg-emerald-600/60 hover:bg-emerald-600 border border-white/25 text-white text-xs font-bold transition">
+                                <i class="fa-solid fa-map-location-dot mr-1.5"></i>Peta Desa
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- KPI Cards -->
+                    <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+                        ${kpiCard('Total Penduduk', DB.penduduk.length, 'Jiwa Terdata', 'fa-users', 'text-emerald-700 bg-emerald-50')}
+                        ${kpiCard('Surat Diproses', suratProses, `${suratSelesai} Selesai`, 'fa-envelope-open-text', 'text-sky-700 bg-sky-50')}
+                        ${kpiCard('Saldo APBDes', formatRp(saldo), 'Kas Desa Berjalan', 'fa-wallet', 'text-indigo-700 bg-indigo-50')}
+                        ${kpiCard('Pengaduan Masuk', DB.pengaduan.length, 'Laporan Warga', 'fa-bullhorn', 'text-amber-700 bg-amber-50')}
+                        ${kpiCard('UMKM Desa', DB.umkm.length, 'Usaha Lokal Aktif', 'fa-store', 'text-teal-700 bg-teal-50')}
+                        ${kpiCard('Penerima Bansos', DB.bansos.length, 'KPM Terdata', 'fa-hand-holding-heart', 'text-rose-700 bg-rose-50')}
+                    </div>
+
+                    <!-- Charts Grid -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                            <h3 class="font-bold text-sm text-slate-800 mb-3"><i class="fa-solid fa-chart-pie text-emerald-600 mr-2"></i>Penduduk per Kelompok Usia</h3>
+                            <div class="h-60 relative"><canvas id="chart-usia"></canvas></div>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                            <h3 class="font-bold text-sm text-slate-800 mb-3"><i class="fa-solid fa-chart-column text-indigo-600 mr-2"></i>Realisasi Keuangan APBDes</h3>
+                            <div class="h-60 relative"><canvas id="chart-keuangan"></canvas></div>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                            <h3 class="font-bold text-sm text-slate-800 mb-3"><i class="fa-solid fa-chart-line text-sky-600 mr-2"></i>Status Pelayanan Surat</h3>
+                            <div class="h-60 relative"><canvas id="chart-surat"></canvas></div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Info & Complaints -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="font-bold text-sm text-slate-800">Pengumuman & Berita Terbaru</h3>
+                                <button onclick="navigate('informasi')" class="text-xs font-semibold text-emerald-700 hover:underline">Lihat Semua</button>
+                            </div>
+                            <div class="space-y-3">
+                                ${DB.berita.slice(0, 3).map(b => `
+                                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                                        <div class="flex items-center justify-between text-[11px] text-slate-500 mb-1">
+                                            <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold">${b.kategori}</span>
+                                            <span>${b.tanggal}</span>
+                                        </div>
+                                        <div class="font-semibold text-sm text-slate-800">${b.judul}</div>
+                                        <p class="text-xs text-slate-500 mt-1 line-clamp-2">${b.isi}</p>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="font-bold text-sm text-slate-800">Status Layanan Surat Terkini</h3>
+                                <button onclick="navigate('surat')" class="text-xs font-semibold text-emerald-700 hover:underline">Kelola</button>
+                            </div>
+                            <div class="space-y-2.5">
+                                ${DB.surat.slice(0, 4).map(s => `
+                                    <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-100">
+                                        <div class="min-w-0">
+                                            <div class="text-sm font-semibold text-slate-800 truncate">${s.jenis}</div>
+                                            <div class="text-xs text-slate-500">${s.nama} &bull; ${s.kode}</div>
+                                        </div>
+                                        ${statusBadgeSurat(s.status)}
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Chart 1: Usia Penduduk
+            const ageGroups = { 'Anak (<18)': 0, 'Produktif (18-55)': 0, 'Lansia (>55)': 0 };
+            const nowYear = new Date().getFullYear();
+            DB.penduduk.forEach(p => {
+                const y = parseInt((p.tglLahir || '2000').split('-')[0], 10);
+                const age = nowYear - y;
+                if (age < 18) ageGroups['Anak (<18)']++;
+                else if (age <= 55) ageGroups['Produktif (18-55)']++;
+                else ageGroups['Lansia (>55)']++;
+            });
+            activeCharts.push(new Chart(document.getElementById('chart-usia'), {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(ageGroups),
+                    datasets: [{ data: Object.values(ageGroups), backgroundColor: ['#38bdf8', '#10b981', '#f59e0b'], borderWidth: 0 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } } }
+            }));
+
+            // Chart 2: Keuangan
+            const belanjaTotal = DB.keuangan.filter(k => k.tipe === 'Belanja').reduce((a, b) => a + Number(b.jumlah), 0);
+            const pembTotal = DB.keuangan.filter(k => k.tipe === 'Pembangunan').reduce((a, b) => a + Number(b.jumlah), 0);
+            activeCharts.push(new Chart(document.getElementById('chart-keuangan'), {
+                type: 'bar',
+                data: {
+                    labels: ['Pendapatan', 'Belanja', 'Pembangunan'],
+                    datasets: [{ label: 'Rupiah', data: [masuk, belanjaTotal, pembTotal], backgroundColor: ['#059669', '#f59e0b', '#0284c7'], borderRadius: 8 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { ticks: { callback: v => 'Rp' + (v/1000000) + 'jt' } } } }
+            }));
+
+            // Chart 3: Tren Surat
+            const sStat = { 'Diajukan': 0, 'Verifikasi Sekdes': 0, 'Disetujui Kades': 0, 'Selesai': 0 };
+            DB.surat.forEach(s => { if (sStat[s.status] !== undefined) sStat[s.status]++; });
+            activeCharts.push(new Chart(document.getElementById('chart-surat'), {
+                type: 'bar',
+                data: {
+                    labels: ['Diajukan', 'Sekdes', 'Kades', 'Selesai'],
+                    datasets: [{ label: 'Jumlah', data: Object.values(sStat), backgroundColor: ['#94a3b8', '#f59e0b', '#3b82f6', '#10b981'], borderRadius: 6 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+            }));
+        }
+
+        function kpiCard(title, val, sub, icon, colorClass) {
+            return `
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+                    <div class="flex items-start justify-between gap-2">
+                        <span class="text-[11px] font-semibold text-slate-500 leading-tight">${title}</span>
+                        <div class="w-8 h-8 rounded-lg ${colorClass} flex items-center justify-center shrink-0">
+                            <i class="fa-solid ${icon} text-sm"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <div class="text-base sm:text-lg font-extrabold text-slate-800 truncate">${val}</div>
+                        <div class="text-[10px] text-slate-400 mt-0.5">${sub}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        /* =========================================================
+           7. MODULE 2: DATA PENDUDUK (NIK AUTO-EXTRACT + CSV)
+           ========================================================= */
+        function parseNIK(nik) {
+            if (!/^\d{16}$/.test(nik)) return null;
+            let dd = parseInt(nik.substring(6, 8), 10);
+            const mm = parseInt(nik.substring(8, 10), 10);
+            const yy = parseInt(nik.substring(10, 12), 10);
+            let jk = 'L';
+            if (dd > 40) { jk = 'P'; dd -= 40; }
+            const fullYear = yy <= (new Date().getFullYear() % 100) ? 2000 + yy : 1900 + yy;
+            if (dd < 1 || dd > 31 || mm < 1 || mm > 12) return null;
+            return { jk, tglLahir: `${fullYear}-${String(mm).padStart(2,'0')}-${String(dd).padStart(2,'0')}` };
+        }
+
+        function renderPenduduk(c) {
+            c.innerHTML = `
+                <div class="fade-in space-y-4">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="flex flex-wrap items-center gap-2 flex-1">
+                            <div class="relative flex-1 min-w-[200px]">
+                                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                                <input id="penduduk-search" oninput="filterPenduduk()" type="text" placeholder="Cari NIK, nama, atau dusun..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            </div>
+                            <select id="penduduk-filter-jk" onchange="filterPenduduk()" class="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                                <option value="">Semua JK</option><option value="L">Laki-laki</option><option value="P">Perempuan</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="exportPendudukCSV()" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700"><i class="fa-solid fa-file-csv text-emerald-600 mr-1.5"></i>Ekspor CSV</button>
+                            <button onclick="openPendudukModal()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow"><i class="fa-solid fa-plus mr-1.5"></i>Tambah Penduduk</button>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left">
+                                <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                                    <tr>
+                                        <th class="px-4 py-3">NIK</th><th class="px-4 py-3">Nama Lengkap</th><th class="px-4 py-3">JK</th>
+                                        <th class="px-4 py-3">Tgl Lahir</th><th class="px-4 py-3">Dusun / Alamat</th><th class="px-4 py-3">Pekerjaan</th><th class="px-4 py-3 text-right">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="penduduk-tbody" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+            filterPenduduk();
+        }
+
+        function filterPenduduk() {
+            const q = (document.getElementById('penduduk-search')?.value || '').toLowerCase();
+            const jk = document.getElementById('penduduk-filter-jk')?.value || '';
+            const rows = DB.penduduk.filter(p =>
+                (!jk || p.jk === jk) &&
+                (p.nama.toLowerCase().includes(q) || p.nik.includes(q) || p.dusun.toLowerCase().includes(q))
+            );
+            document.getElementById('penduduk-tbody').innerHTML = rows.length ? rows.map(p => `
+                <tr class="hover:bg-slate-50/80">
+                    <td class="px-4 py-3 font-mono text-xs text-slate-600">${p.nik}</td>
+                    <td class="px-4 py-3 font-semibold text-slate-800">${p.nama}</td>
+                    <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${p.jk==='L'?'bg-sky-100 text-sky-800':'bg-rose-100 text-rose-800'}">${p.jk}</span></td>
+                    <td class="px-4 py-3 text-xs text-slate-600">${p.tglLahir}</td>
+                    <td class="px-4 py-3 text-xs text-slate-600">${p.dusun}<br><span class="text-slate-400">${p.alamat}</span></td>
+                    <td class="px-4 py-3 text-xs text-slate-600">${p.pekerjaan}</td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                        <button onclick="openPendudukModal(${p.id})" class="p-1.5 text-sky-600 hover:bg-sky-50 rounded-lg"><i class="fa-solid fa-pen"></i></button>
+                        <button onclick="deletePenduduk(${p.id})" class="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('') : `<tr><td colspan="7" class="text-center py-8 text-slate-400">Data penduduk tidak ditemukan.</td></tr>`;
+        }
+
+        function openPendudukModal(id = null) {
+            const p = id ? DB.penduduk.find(x => x.id === id) : { nik:'', nama:'', jk:'L', tglLahir:'', dusun:'Dusun I Air Duren', alamat:'', pekerjaan:'', statusKawin:'Belum Kawin' };
+            openModal(id ? 'Edit Data Penduduk' : 'Tambah Data Penduduk', `
+                <form id="form-penduduk" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">NIK (16 Digit - otomatis isi JK & Tgl Lahir)</label>
+                        <input id="p-nik" value="${p.nik}" maxlength="16" oninput="autoExtractNIK()" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap</label>
+                        <input id="p-nama" value="${p.nama}" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Jenis Kelamin</label>
+                        <select id="p-jk" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                            <option value="L" ${p.jk==='L'?'selected':''}>Laki-laki</option>
+                            <option value="P" ${p.jk==='P'?'selected':''}>Perempuan</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Lahir</label>
+                        <input id="p-tgl" type="date" value="${p.tglLahir}" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Dusun</label>
+                        <input id="p-dusun" value="${p.dusun}" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">RT / RW</label>
+                        <input id="p-alamat" value="${p.alamat}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Pekerjaan</label>
+                        <input id="p-pekerjaan" value="${p.pekerjaan}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Status Kawin</label>
+                        <select id="p-kawin" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                            ${['Belum Kawin','Kawin','Cerai Hidup','Cerai Mati'].map(s => `<option ${p.statusKawin===s?'selected':''}>${s}</option>`).join('')}
+                        </select>
+                    </div>
+                </form>
+            `, `
+                <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold">Batal</button>
+                <button onclick="savePenduduk(${id||'null'})" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">Simpan Data</button>
+            `);
+        }
+
+        function autoExtractNIK() {
+            const val = document.getElementById('p-nik').value.trim();
+            const parsed = parseNIK(val);
+            if (parsed) {
+                document.getElementById('p-jk').value = parsed.jk;
+                document.getElementById('p-tgl').value = parsed.tglLahir;
+                toast('JK & Tanggal Lahir diekstrak otomatis dari NIK', 'info');
+            }
+        }
+
+        function savePenduduk(id) {
+            const data = {
+                nik: document.getElementById('p-nik').value.trim(),
+                nama: document.getElementById('p-nama').value.trim(),
+                jk: document.getElementById('p-jk').value,
+                tglLahir: document.getElementById('p-tgl').value,
+                dusun: document.getElementById('p-dusun').value.trim(),
+                alamat: document.getElementById('p-alamat').value.trim(),
+                pekerjaan: document.getElementById('p-pekerjaan').value.trim(),
+                statusKawin: document.getElementById('p-kawin').value
+            };
+            if (!data.nik || !data.nama) return toast('NIK dan Nama wajib diisi!', 'error');
+            if (id) {
+                const idx = DB.penduduk.findIndex(x => x.id === id);
+                DB.penduduk[idx] = { ...DB.penduduk[idx], ...data };
+            } else {
+                DB.penduduk.push({ id: nextId(DB.penduduk), ...data });
+            }
+            saveDB(); closeModal(); filterPenduduk(); toast('Data penduduk berhasil disimpan');
+        }
+
+        function deletePenduduk(id) {
+            DB.penduduk = DB.penduduk.filter(x => x.id !== id);
+            saveDB(); filterPenduduk(); toast('Data penduduk dihapus', 'warning');
+        }
+
+        function exportPendudukCSV() {
+            exportCSV('data_penduduk_air_duren.csv',
+                ['NIK','Nama','JK','Tanggal Lahir','Dusun','Alamat','Pekerjaan','Status Kawin'],
+                DB.penduduk.map(p => [p.nik, p.nama, p.jk, p.tglLahir, p.dusun, p.alamat, p.pekerjaan, p.statusKawin])
+            );
+        }
+
+        /* =========================================================
+           8. MODULE 3: PELAYANAN SURAT + QR CODE + CETAK
+           ========================================================= */
+        function statusBadgeSurat(status) {
+            const map = {
+                'Diajukan': 'bg-slate-100 text-slate-700',
+                'Verifikasi Sekdes': 'bg-amber-100 text-amber-800',
+                'Disetujui Kades': 'bg-sky-100 text-sky-800',
+                'Selesai': 'bg-emerald-100 text-emerald-800'
+            };
+            return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap ${map[status]||'bg-slate-100'}">${status}</span>`;
+        }
+
+        function renderSurat(c) {
+            const isStaff = ['admin','sekdes','kades','perangkat'].includes(currentRole);
+            c.innerHTML = `
+                <div class="fade-in space-y-4">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2">
+                            <input id="surat-search" oninput="filterSurat()" placeholder="Cari kode, nama, jenis surat..." class="px-3.5 py-2 rounded-xl border border-slate-200 text-sm w-60 max-w-full">
+                            <button onclick="openVerifyQRModal()" class="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold"><i class="fa-solid fa-qrcode mr-1.5"></i>Verifikasi Kode</button>
+                        </div>
+                        <button onclick="openSuratModal()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow"><i class="fa-solid fa-plus mr-1.5"></i>Ajukan Surat Baru</button>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left">
+                                <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                                    <tr>
+                                        <th class="px-4 py-3">Kode / Nomor</th><th class="px-4 py-3">Jenis Surat</th>
+                                        <th class="px-4 py-3">Pemohon</th><th class="px-4 py-3">Tanggal</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="surat-tbody" class="divide-y divide-slate-100"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    ${!isStaff ? `<p class="text-xs text-slate-500"><i class="fa-solid fa-info-circle mr-1"></i>Sebagai masyarakat, Anda dapat mengajukan surat dan mencetak surat yang sudah berstatus <strong>Selesai</strong>.</p>` : ''}
+                </div>
+            `;
+            filterSurat();
+        }
+
+        function filterSurat() {
+            const q = (document.getElementById('surat-search')?.value || '').toLowerCase();
+            const isStaff = ['admin','sekdes','kades','perangkat'].includes(currentRole);
+            const rows = DB.surat.filter(s => s.kode.toLowerCase().includes(q) || s.nama.toLowerCase().includes(q) || s.jenis.toLowerCase().includes(q));
+            document.getElementById('surat-tbody').innerHTML = rows.length ? rows.map(s => `
+                <tr class="hover:bg-slate-50/80">
+                    <td class="px-4 py-3"><div class="font-mono text-xs font-bold text-emerald-700">${s.kode}</div><div class="text-[11px] text-slate-400">${s.nomor}</div></td>
+                    <td class="px-4 py-3 font-semibold text-slate-800">${s.jenis}<div class="text-[11px] font-normal text-slate-500">${s.keperluan}</div></td>
+                    <td class="px-4 py-3 text-xs">${s.nama}<div class="text-slate-400 font-mono">${s.nik}</div></td>
+                    <td class="px-4 py-3 text-xs text-slate-600">${s.tanggal}</td>
+                    <td class="px-4 py-3">${statusBadgeSurat(s.status)}</td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+                        ${isStaff && s.status !== 'Selesai' ? `<button onclick="advanceSuratStatus(${s.id})" title="Lanjutkan Status" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold hover:bg-emerald-700"><i class="fa-solid fa-arrow-right mr-1"></i>Proses</button>` : ''}
+                        <button onclick="previewAndPrintSurat(${s.id})" title="Cetak & QR Code" class="p-1.5 text-slate-600 hover:bg-slate-100 rounded-lg"><i class="fa-solid fa-print"></i></button>
+                        ${isStaff ? `<button onclick="deleteSurat(${s.id})" class="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg"><i class="fa-solid fa-trash"></i></button>` : ''}
+                    </td>
+                </tr>
+            `).join('') : `<tr><td colspan="6" class="text-center py-8 text-slate-400">Belum ada permohonan surat.</td></tr>`;
+        }
+
+        function openSuratModal() {
+            openModal('Ajukan Permohonan Surat', `
+                <form class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Jenis Surat</label>
+                        <select id="s-jenis" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                            <option>Surat Keterangan Domisili</option>
+                            <option>Surat Keterangan Usaha (SKU)</option>
+                            <option>Surat Keterangan Tidak Mampu (SKTM)</option>
+                            <option>Surat Pengantar KTP / KK</option>
+                            <option>Surat Keterangan Kelahiran</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">NIK Pemohon</label>
+                            <input id="s-nik" value="${DB.penduduk[0]?.nik||''}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Pemohon</label>
+                            <input id="s-nama" value="${DB.penduduk[0]?.nama||''}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Keperluan</label>
+                        <textarea id="s-keperluan" rows="2" placeholder="Tuliskan keperluan pengajuan surat..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
+                    </div>
+                </form>
+            `, `
+                <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold">Batal</button>
+                <button onclick="saveSurat()" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">Kirim Pengajuan</button>
+            `);
+        }
+
+        function saveSurat() {
+            const id = nextId(DB.surat);
+            const kode = `SRV-2026-${String(id).padStart(3,'0')}`;
+            const nomor = `470/${String(id).padStart(3,'0')}/AD/XII/2026`;
+            const nama = document.getElementById('s-nama').value.trim();
+            if (!nama) return toast('Nama pemohon wajib diisi', 'error');
+            DB.surat.unshift({
+                id, kode, nomor,
+                jenis: document.getElementById('s-jenis').value,
+                nik: document.getElementById('s-nik').value.trim(),
+                nama,
+                keperluan: document.getElementById('s-keperluan').value.trim() || '-',
+                tanggal: new Date().toISOString().split('T')[0],
+                status: 'Diajukan', catatan: ''
+            });
+            saveDB(); closeModal(); filterSurat(); toast(`Pengajuan surat ${kode} berhasil dibuat`);
+        }
+
+        function advanceSuratStatus(id) {
+            const s = DB.surat.find(x => x.id === id);
+            if (!s) return;
+            const flow = ['Diajukan', 'Verifikasi Sekdes', 'Disetujui Kades', 'Selesai'];
+            const idx = flow.indexOf(s.status);
+            if (idx < flow.length - 1) s.status = flow[idx + 1];
+            saveDB(); filterSurat(); toast(`Status surat diubah menjadi: ${s.status}`);
+        }
+
+        function deleteSurat(id) {
+            DB.surat = DB.surat.filter(x => x.id !== id);
+            saveDB(); filterSurat(); toast('Data surat dihapus', 'warning');
+        }
+
+        function previewAndPrintSurat(id) {
+            const s = DB.surat.find(x => x.id === id);
+            if (!s) return;
+            const st = DB.settings;
+            const html = `
+                <div class="p-6 text-slate-900 bg-white border border-slate-200 rounded-xl" id="letter-content">
+                    <div class="border-b-4 border-double border-slate-900 pb-3 mb-5 text-center">
+                        <div class="text-xs uppercase font-bold tracking-widest">Pemerintah ${st.kabupaten} &bull; ${st.kecamatan}</div>
+                        <div class="text-2xl font-extrabold uppercase tracking-wide mt-0.5">${st.namaDesa}</div>
+                        <div class="text-[11px] text-slate-600">${st.alamatKantor} &bull; Email: ${st.email}</div>
+                    </div>
+                    <div class="text-center mb-5">
+                        <div class="font-bold underline uppercase text-base">${s.jenis}</div>
+                        <div class="text-xs mt-0.5">Nomor: ${s.nomor}</div>
+                    </div>
+                    <p class="text-sm leading-relaxed mb-4">Yang bertanda tangan di bawah ini Kepala ${st.namaDesa}, ${st.kecamatan}, ${st.kabupaten}, menerangkan dengan sebenarnya bahwa:</p>
+                    <table class="text-sm mb-4 w-full max-w-md">
+                        <tr><td class="py-1 w-36">Nama Lengkap</td><td class="py-1 font-bold">: ${s.nama}</td></tr>
+                        <tr><td class="py-1">NIK</td><td class="py-1 font-mono">: ${s.nik}</td></tr>
+                        <tr><td class="py-1">Keperluan</td><td class="py-1">: ${s.keperluan}</td></tr>
+                        <tr><td class="py-1">Status Dokumen</td><td class="py-1">: ${s.status}</td></tr>
+                    </table>
+                    <p class="text-sm leading-relaxed mb-8">Demikian surat keterangan ini dibuat dengan sebenarnya untuk dapat dipergunakan sebagaimana mestinya.</p>
+                    <div class="flex items-end justify-between mt-8">
+                        <div class="text-center">
+                            <div id="qr-letter-target" class="inline-block p-2 border border-slate-200 rounded-lg bg-white"></div>
+                            <div class="text-[10px] font-mono text-slate-500 mt-1">${s.kode}</div>
+                        </div>
+                        <div class="text-center text-sm">
+                            <div>${st.namaDesa}, ${s.tanggal}</div>
+                            <div class="font-semibold">Kepala Desa</div>
+                            <div class="h-14"></div>
+                            <div class="font-bold underline">${st.kepalaDesa}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            openModal(`Cetak ${s.jenis}`, html, `
+                <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold">Tutup</button>
+                <button onclick="printElement('letter-content')" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold"><i class="fa-solid fa-print mr-1.5"></i>Cetak Dokumen</button>
+            `, 'max-w-3xl');
+            setTimeout(() => {
+                const target = document.getElementById('qr-letter-target');
+                if (target) {
+                    target.innerHTML = '';
+                    new QRCode(target, { text: `SMART-VILLAGE|${s.kode}|${s.nomor}|${s.status}`, width: 92, height: 92 });
+                }
+            }, 80);
+        }
+
+        function printElement(elId) {
+            const pa = document.getElementById('print-area');
+            pa.innerHTML = document.getElementById(elId).outerHTML;
+            pa.classList.remove('hidden');
+            window.print();
+            pa.classList.add('hidden');
+        }
+
+        function openVerifyQRModal() {
+            openModal('Verifikasi Kode Surat Digital', `
+                <div class="space-y-3">
+                    <p class="text-xs text-slate-500">Masukkan kode verifikasi surat (contoh: <strong>SRV-2026-001</strong>) untuk mengecek keaslian dokumen.</p>
+                    <div class="flex gap-2">
+                        <input id="verify-code-input" value="SRV-2026-001" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono uppercase">
+                        <button onclick="runVerifyQR()" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">Cek</button>
+                    </div>
+                    <div id="verify-result"></div>
+                </div>
+            `, `<button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold">Tutup</button>`);
+        }
+
+        function runVerifyQR() {
+            const code = document.getElementById('verify-code-input').value.trim().toUpperCase();
+            const s = DB.surat.find(x => x.kode.toUpperCase() === code);
+            const res = document.getElementById('verify-result');
+            if (s) {
+                res.innerHTML = `<div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-900"><i class="fa-solid fa-circle-check text-emerald-600 mr-2"></i><strong>Dokumen Valid & Terdaftar</strong><div class="mt-2 text-xs space-y-1"><div>Nomor: ${s.nomor}</div><div>Jenis: ${s.jenis}</div><div>Pemohon: ${s.nama}</div><div>Status: <strong>${s.status}</strong></div></div></div>`;
+            } else {
+                res.innerHTML = `<div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-800"><i class="fa-solid fa-circle-xmark mr-2"></i>Kode surat tidak ditemukan di sistem.</div>`;
+            }
+        }
+
+        /* =========================================================
+           9. MODULE 4: KEUANGAN DESA (APBDes)
+           ========================================================= */
+        function renderKeuangan(c) {
+            const { masuk, keluar, saldo } = calcKeuanganSaldo();
+            const canEdit = ['admin','sekdes'].includes(currentRole);
+            c.innerHTML = `
+                <div class="fade-in space-y-5">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        ${kpiCard('Total Pendapatan', formatRp(masuk), 'Dana Desa & ADD', 'fa-arrow-trend-up', 'text-emerald-700 bg-emerald-50')}
+                        ${kpiCard('Total Belanja & Pembangunan', formatRp(keluar), 'Realisasi Kegiatan', 'fa-arrow-trend-down', 'text-rose-700 bg-rose-50')}
+                        ${kpiCard('Saldo Kas Desa', formatRp(saldo), 'Saldo Berjalan', 'fa-scale-balanced', 'text-indigo-700 bg-indigo-50')}
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-2">
+                        <div class="text-sm font-bold text-slate-700">Buku Kas Umum / APBDes</div>
+                        <div class="flex gap-2">
+                            <button onclick="exportKeuanganCSV()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold"><i class="fa-solid fa-file-csv text-emerald-600 mr-1.5"></i>Ekspor CSV</button>
+                            ${canEdit ? `<button onclick="openKeuanganModal()" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold"><i class="fa-solid fa-plus mr-1.5"></i>Tambah Transaksi</button>` : ''}
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left">
+                                <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                                    <tr><th class="px-4 py-3">Tanggal</th><th class="px-4 py-3">Tipe</th><th class="px-4 py-3">Kategori</th><th class="px-4 py-3">Uraian</th><th class="px-4 py-3 text-right">Jumlah</th>${canEdit?'<th class="px-4 py-3 text-right">Aksi</th>':''}</tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    ${DB.keuangan.map(k => `
+                                        <tr class="hover:bg-slate-50/80">
+                                            <td class="px-4 py-3 text-xs text-slate-600">${k.tanggal}</td>
+                                            <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${k.tipe==='Pendapatan'?'bg-emerald-100 text-emerald-800':k.tipe==='Pembangunan'?'bg-sky-100 text-sky-800':'bg-amber-100 text-amber-800'}">${k.tipe}</span></td>
+                                            <td class="px-4 py-3 text-xs font-medium">${k.kategori}</td>
+                                            <td class="px-4 py-3 text-xs text-slate-700">${k.uraian}</td>
+                                            <td class="px-4 py-3 text-right font-semibold text-xs ${k.tipe==='Pendapatan'?'text-emerald-700':'text-slate-800'}">${k.tipe==='Pendapatan'?'+':'-'} ${formatRp(k.jumlah)}</td>
+                                            ${canEdit?`<td class="px-4 py-3 text-right"><button onclick="deleteKeuangan(${k.id})" class="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg"><i class="fa-solid fa-trash"></i></button></td>`:''}
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function openKeuanganModal() {
+            openModal('Tambah Transaksi APBDes', `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div><label class="text-xs font-semibold text-slate-600">Tanggal</label><input id="k-tgl" type="date" value="${new Date().toISOString().split('T')[0]}" class="w-full px-3 py-2 rounded-xl border text-sm"></div>
+                    <div><label class="text-xs font-semibold text-slate-600">Tipe</label><select id="k-tipe" class="w-full px-3 py-2 rounded-xl border text-sm"><option>Pendapatan</option><option>Belanja</option><option>Pembangunan</option></select></div>
+                    <div><label class="text-xs font-semibold text-slate-600">Kategori</label><input id="k-kat" placeholder="Dana Desa / Operasional" class="w-full px-3 py-2 rounded-xl border text-sm"></div>
+                    <div><label class="text-xs font-semibold text-slate-600">Jumlah (Rp)</label><input id="k-jml" type="number" class="w-full px-3 py-2 rounded-xl border text-sm"></div>
+                    <div class="sm:col-span-2"><label class="text-xs font-semibold text-slate-600">Uraian</label><input id="k-uraian" class="w-full px-3 py-2 rounded-xl border text-sm"></div>
+                </div>
+            `, `<button onclick="closeModal()" class="px-4 py-2 rounded-xl border text-xs font-semibold">Batal</button><button onclick="saveKeuangan()" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">Simpan</button>`);
+        }
+
+        function saveKeuangan() {
+            const jml = Number(document.getElementById('k-jml').value);
+            if (!jml) return toast('Nominal wajib diisi', 'error');
+            DB.keuangan.unshift({
+                id: nextId(DB.keuangan),
+                tanggal: document.getElementById('k-tgl').value,
+                tipe: document.getElementById('k-tipe').value,
+                kategori: document.getElementById('k-kat').value || 'Umum',
+                uraian: document.getElementById('k-uraian').value || '-',
+                jumlah: jml
+            });
+            saveDB(); closeModal(); renderKeuangan(document.getElementById('main-content')); toast('Transaksi keuangan ditambahkan');
+        }
+        function deleteKeuangan(id) { DB.keuangan = DB.keuangan.filter(x => x.id !== id); saveDB(); renderKeuangan(document.getElementById('main-content')); toast('Transaksi dihapus', 'warning'); }
+        function exportKeuanganCSV() {
+            exportCSV('keuangan_apbdes_air_duren.csv', ['Tanggal','Tipe','Kategori','Uraian','Jumlah'], DB.keuangan.map(k => [k.tanggal, k.tipe, k.kategori, k.uraian, k.jumlah]));
+        }
+
+        /* =========================================================
+           10. MODULE 5: PENGADUAN MASYARAKAT
+           ========================================================= */
+        function renderPengaduan(c) {
+            const isStaff = ['admin','kades','perangkat'].includes(currentRole);
+            c.innerHTML = `
+                <div class="fade-in space-y-4">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-2">
+                        <div class="text-sm font-bold text-slate-700">Daftar Pengaduan & Aspirasi Warga</div>
+                        <button onclick="openPengaduanModal()" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold"><i class="fa-solid fa-plus mr-1.5"></i>Buat Pengaduan</button>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        ${DB.pengaduan.map(p => `
+                            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+                                <div>
+                                    <div class="flex items-center justify-between gap-2 mb-2">
+                                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${p.status==='Selesai'?'bg-emerald-100 text-emerald-800':p.status==='Diproses'?'bg-amber-100 text-amber-800':'bg-slate-100 text-slate-700'}">${p.status}</span>
+                                        <span class="text-[11px] text-slate-400">${p.tanggal}</span>
+                                    </div>
+                                    <div class="font-bold text-sm text-slate-800">${p.kategori} &bull; <span class="font-normal text-slate-500">${p.lokasi}</span></div>
+                                    <p class="text-xs text-slate-600 mt-2 leading-relaxed">${p.deskripsi}</p>
+                                    <div class="text-[11px] text-slate-400 mt-2"><i class="fa-solid fa-user mr-1"></i>Pelapor: ${p.pelapor}</div>
+                                    ${p.tanggapan ? `<div class="mt-3 p-3 rounded-xl bg-emerald-50 border border-emerald-100 text-xs text-emerald-900"><strong>Tanggapan Desa:</strong> ${p.tanggapan}</div>` : ''}
+                                </div>
+                                ${isStaff ? `<div class="mt-4 pt-3 border-t border-slate-100 flex justify-end gap-2">
+                                    <button onclick="openTanggapanModal(${p.id})" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700"><i class="fa-solid fa-reply mr-1"></i>Tanggapi / Status</button>
+                                </div>` : ''}
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+        function openPengaduanModal() {
+            openModal('Formulir Pengaduan Masyarakat', `
+                <div class="space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div><label class="text-xs font-semibold">Nama Pelapor</label><input id="pg-nama" value="${ROLES[currentRole].user}" class="w-full px-3 py-2 rounded-xl border text-sm"></div>
+                        <div><label class="text-xs font-semibold">Kategori</label><select id="pg-kat" class="w-full px-3 py-2 rounded-xl border text-sm"><option>Infrastruktur</option><option>Kebersihan</option><option>Pelayanan</option><option>Keamanan</option></select></div>
+                    </div>
+                    <div><label class="text-xs font-semibold">Lokasi Kejadian</label><input id="pg-lok" placeholder="Contoh: Jl. Dusun I RT 02" class="w-full px-3 py-2 rounded-xl border text-sm"></div>
+                    <div><label class="text-xs font-semibold">Deskripsi Aduan</label><textarea id="pg-desk" rows="3" class="w-full px-3 py-2 rounded-xl border text-sm"></textarea></div>
+                </div>
+            `, `<button onclick="closeModal()" class="px-4 py-2 rounded-xl border text-xs">Batal</button><button onclick="savePengaduan()" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">Kirim Aduan</button>`);
+        }
+        function savePengaduan() {
+            DB.pengaduan.unshift({
+                id: nextId(DB.pengaduan), tanggal: new Date().toISOString().split('T')[0],
+                pelapor: document.getElementById('pg-nama').value || 'Anonim',
+                kategori: document.getElementById('pg-kat').value,
+                lokasi: document.getElementById('pg-lok').value || '-',
+                deskripsi: document.getElementById('pg-desk').value || '-',
+                status: 'Diterima', tanggapan: ''
+            });
+            saveDB(); closeModal(); renderPengaduan(document.getElementById('main-content')); toast('Pengaduan berhasil dikirim');
+        }
+        function openTanggapanModal(id) {
+            const p = DB.pengaduan.find(x => x.id === id);
+            openModal('Tanggapi Pengaduan', `
+                <div class="space-y-3">
+                    <div><label class="text-xs font-semibold">Status</label><select id="tg-status" class="w-full px-3 py-2 rounded-xl border text-sm">${['Diterima','Diproses','Selesai'].map(s => `<option ${p.status===s?'selected':''}>${s}</option>`).join('')}</select></div>
+                    <div><label class="text-xs font-semibold">Tanggapan</label><textarea id="tg-isi" rows="3" class="w-full px-3 py-2 rounded-xl border text-sm">${p.tanggapan||''}</textarea></div>
+                </div>
+            `, `<button onclick="closeModal()" class="px-4 py-2 rounded-xl border text-xs">Batal</button><button onclick="saveTanggapan(${id})" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">Simpan</button>`);
+        }
+        function saveTanggapan(id) {
+            const p = DB.pengaduan.find(x => x.id === id);
+            p.status = document.getElementById('tg-status').value;
+            p.tanggapan = document.getElementById('tg-isi').value;
+            saveDB(); closeModal(); renderPengaduan(document.getElementById('main-content')); toast('Tanggapan pengaduan diperbarui');
+        }
+
+        /* =========================================================
+           11. MODULE 6: ABSENSI PEGAWAI
+           ========================================================= */
+        function renderAbsensi(c) {
+            const today = new Date().toISOString().split('T')[0];
+            c.innerHTML = `
+                <div class="fade-in space-y-4">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <div class="text-sm font-bold text-slate-800">Presensi Harian Perangkat Desa</div>
+                            <div class="text-xs text-slate-500">Tanggal: <strong>${today}</strong></div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        ${DB.pegawai.map(pg => {
+                            const rec = DB.absensi.find(a => a.pegawaiId === pg.id && a.tanggal === today);
+                            return `
+                                <div class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-3">
+                                    <div>
+                                        <div class="font-bold text-sm text-slate-800">${pg.nama}</div>
+                                        <div class="text-xs text-slate-500">${pg.jabatan}</div>
+                                        <div class="text-[11px] mt-1.5 font-mono text-emerald-700">
+                                            ${rec ? `Masuk: ${rec.checkIn} ${rec.checkOut ? '| Pulang: '+rec.checkOut : ''} (${rec.status})` : 'Belum absen hari ini'}
+                                        </div>
+                                    </div>
+                                    <div class="flex flex-col gap-1.5">
+                                        ${!rec ? `<button onclick="doCheckIn(${pg.id})" class="px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-bold"><i class="fa-solid fa-right-to-bracket mr-1"></i>Check-In</button>`
+                                               : (!rec.checkOut ? `<button onclick="doCheckOut(${pg.id})" class="px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-bold"><i class="fa-solid fa-right-from-bracket mr-1"></i>Check-Out</button>`
+                                               : `<span class="px-3 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-bold text-center">Selesai</span>`)}
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        }
+        function doCheckIn(pegawaiId) {
+            const pg = DB.pegawai.find(x => x.id === pegawaiId);
+            const now = new Date();
+            DB.absensi.push({
+                id: nextId(DB.absensi), pegawaiId, nama: pg.nama,
+                tanggal: now.toISOString().split('T')[0],
+                checkIn: now.toTimeString().slice(0,5), checkOut: '', status: 'Hadir'
+            });
+            saveDB(); renderAbsensi(document.getElementById('main-content')); toast(`${pg.nama} berhasil Check-In`);
+        }
+        function doCheckOut(pegawaiId) {
+            const today = new Date().toISOString().split('T')[0];
+            const rec = DB.absensi.find(a => a.pegawaiId === pegawaiId && a.tanggal === today);
+            if (rec) rec.checkOut = new Date().toTimeString().slice(0,5);
+            saveDB(); renderAbsensi(document.getElementById('main-content')); toast(`Check-Out berhasil dicatat`);
+        }
+
+        /* =========================================================
+           12. MODULE 7: ARSIP DIGITAL
+           ========================================================= */
+        function renderArsip(c) {
+            c.innerHTML = `
+                <div class="fade-in space-y-4">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between">
+                        <div class="text-sm font-bold text-slate-800">Arsip Dokumen Digital Desa</div>
+                        <button onclick="openArsipModal()" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold"><i class="fa-solid fa-plus mr-1.5"></i>Tambah Arsip</button>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-slate-50 text-xs uppercase text-slate-600 border-b"><tr><th class="px-4 py-3">Nomor Dokumen</th><th class="px-4 py-3">Judul</th><th class="px-4 py-3">Kategori</th><th class="px-4 py-3">Tanggal</th><th class="px-4 py-3 text-right">Aksi</th></tr></thead>
+                            <tbody class="divide-y divide-slate-100">
+                                ${DB.arsip.map(a => `
+                                    <tr>
+                                        <td class="px-4 py-3 font-mono text-xs text-slate-600">${a.nomor}</td>
+                                        <td class="px-4 py-3 font-semibold text-slate-800">${a.judul}</td>
+                                        <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full bg-slate-100 text-[11px] font-bold">${a.kategori}</span></td>
+                                        <td class="px-4 py-3 text-xs text-slate-500">${a.tanggal}</td>
+                                        <td class="px-4 py-3 text-right">
+                                            <button onclick="toast('Membuka pratinjau dokumen: ${a.nomor}', 'info')" class="p-1.5 text-emerald-700 hover:bg-emerald-50 rounded-lg"><i class="fa-solid fa-eye"></i></button>
+                                            <button onclick="deleteArsip(${a.id})" class="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg"><i class="fa-solid fa-trash"></i></button>
+                                        </td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+        function openArsipModal() {
+            openModal('Tambah Arsip Digital', `
+                <div class="space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div><label class="text-xs font-semibold">Nomor Dokumen</label><input id="ar-no" class="w-full px-3 py-2 rounded-xl border text-sm"></div>
+                        <div><label class="text-xs font-semibold">Kategori</label><select id="ar-kat" class="w-full px-3 py-2 rounded-xl border text-sm"><option>Perdes</option><option>SK Kades</option><option>Surat Masuk</option><option>Surat Keluar</option><option>Laporan</option></select></div>
+                    </div>
+                    <div><label class="text-xs font-semibold">Judul Dokumen</label><input id="ar-judul" class="w-full px-3 py-2 rounded-xl border text-sm"></div>
+                    <div><label class="text-xs font-semibold">Tanggal</label><input id="ar-tgl" type="date" value="${new Date().toISOString().split('T')[0]}" class="w-full px-3 py-2 rounded-xl border text-sm"></div>
+                </div>
+            `, `<button onclick="closeModal()" class="px-4 py-2 rounded-xl border text-xs">Batal</button><button onclick="saveArsip()" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">Simpan</button>`);
+        }
+        function saveArsip() {
+            DB.arsip.unshift({ id: nextId(DB.arsip), nomor: document.getElementById('ar-no').value || '-', kategori: document.getElementById('ar-kat').value, judul: document.getElementById('ar-judul').value || '-', tanggal: document.getElementById('ar-tgl').value, url: '#' });
+            saveDB(); closeModal(); renderArsip(document.getElementById('main-content')); toast('Arsip digital disimpan');
+        }
+        function deleteArsip(id) { DB.arsip = DB.arsip.filter(x => x.id !== id); saveDB(); renderArsip(document.getElementById('main-content')); toast('Arsip dihapus', 'warning'); }
+
+        /* =========================================================
+           13. MODULE 8: ASET DESA + QR INVENTARIS
+           ========================================================= */
+        function renderAset(c) {
+            c.innerHTML = `
+                <div class="fade-in space-y-4">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between">
+                        <div class="text-sm font-bold text-slate-800">Inventaris & Aset Desa</div>
+                        <button onclick="openAsetModal()" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold"><i class="fa-solid fa-plus mr-1.5"></i>Tambah Aset</button>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        ${DB.aset.map(a => `
+                            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+                                <div>
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span class="font-mono text-xs font-bold text-emerald-700">${a.kode}</span>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${a.kondisi==='Baik'?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-800'}">${a.kondisi}</span>
+                                    </div>
+                                    <div class="font-bold text-slate-800">${a.nama}</div>
+                                    <div class="text-xs text-slate-500 mt-1">${a.kategori} &bull; ${a.lokasi}</div>
+                                    <div class="text-sm font-extrabold text-slate-700 mt-2">${formatRp(a.nilai)}</div>
+                                </div>
+                                <div class="mt-4 pt-3 border-t border-slate-100 flex justify-between items-center">
+                                    <button onclick="showAsetQR(${a.id})" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold"><i class="fa-solid fa-qrcode mr-1"></i>Label QR</button>
+                                    <button onclick="deleteAset(${a.id})" class="text-rose-600 text-xs hover:underline">Hapus</button>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+        function openAsetModal() {
+            openModal('Tambah Aset Desa', `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div><label class="text-xs font-semibold">Kode Inventaris</label><input id="as-kode" value="AST-AD-00${DB.aset.length+1}" class="w-full px-3 py-2 rounded-xl border text-sm font-mono"></div>
+                    <div><label class="text-xs font-semibold">Kondisi</label><select id="as-kondisi" class="w-full px-3 py-2 rounded-xl border text-sm"><option>Baik</option><option>Perlu Perbaikan</option><option>Rusak Berat</option></select></div>
+                    <div class="sm:col-span-2"><label class="text-xs font-semibold">Nama Aset</label><input id="as-nama" class="w-full px-3 py-2 rounded-xl border text-sm"></div>
+                    <div><label class="text-xs font-semibold">Kategori</label><input id="as-kat" placeholder="Elektronik / Kendaraan" class="w-full px-3 py-2 rounded-xl border text-sm"></div>
+                    <div><label class="text-xs font-semibold">Nilai Perolehan (Rp)</label><input id="as-nilai" type="number" class="w-full px-3 py-2 rounded-xl border text-sm"></div>
+                    <div class="sm:col-span-2"><label class="text-xs font-semibold">Lokasi</label><input id="as-lok" class="w-full px-3 py-2 rounded-xl border text-sm"></div>
+                </div>
+            `, `<button onclick="closeModal()" class="px-4 py-2 rounded-xl border text-xs">Batal</button><button onclick="saveAset()" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">Simpan</button>`);
+        }
+        function saveAset() {
+            DB.aset.push({ id: nextId(DB.aset), kode: document.getElementById('as-kode').value, nama: document.getElementById('as-nama').value || 'Aset Baru', kategori: document.getElementById('as-kat').value || 'Umum', kondisi: document.getElementById('as-kondisi').value, nilai: Number(document.getElementById('as-nilai').value||0), lokasi: document.getElementById('as-lok').value || '-' });
+            saveDB(); closeModal(); renderAset(document.getElementById('main-content')); toast('Aset desa ditambahkan');
+        }
+        function deleteAset(id) { DB.aset = DB.aset.filter(x => x.id !== id); saveDB(); renderAset(document.getElementById('main-content')); toast('Aset dihapus', 'warning'); }
+        function showAsetQR(id) {
+            const a = DB.aset.find(x => x.id === id);
+            openModal('Label QR Inventaris Aset', `
+                <div id="aset-qr-print" class="p-6 text-center border-2 border-dashed border-slate-300 rounded-xl bg-white">
+                    <div class="text-xs font-bold uppercase text-emerald-700">${DB.settings.namaDesa}</div>
+                    <div class="text-base font-extrabold text-slate-800 mt-1">${a.nama}</div>
+                    <div id="qr-aset-target" class="inline-block my-4 p-2 border rounded-lg"></div>
+                    <div class="font-mono text-sm font-bold">${a.kode}</div>
+                    <div class="text-xs text-slate-500">Lokasi: ${a.lokasi} &bull; Kondisi: ${a.kondisi}</div>
+                </div>
+            `, `<button onclick="closeModal()" class="px-4 py-2 rounded-xl border text-xs">Tutup</button><button onclick="printElement('aset-qr-print')" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold"><i class="fa-solid fa-print mr-1"></i>Cetak Label</button>`, 'max-w-md');
+            setTimeout(() => { new QRCode(document.getElementById('qr-aset-target'), { text: `ASET|${a.kode}|${a.nama}|${a.lokasi}`, width: 120, height: 120 }); }, 60);
+        }
+
+        /* =========================================================
+           14. MODULE 9: BANTUAN SOSIAL (BANSOS)
+           ========================================================= */
+        function renderBansos(c) {
+            c.innerHTML = `
+                <div class="fade-in space-y-4">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between">
+                        <div class="text-sm font-bold text-slate-800">Daftar Penerima Bantuan Sosial (KPM)</div>
+                        <button onclick="openBansosModal()" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold"><i class="fa-solid fa-plus mr-1.5"></i>Tambah Penerima</button>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left">
+                                <thead class="bg-slate-50 text-xs uppercase text-slate-600 border-b"><tr><th class="px-4 py-3">NIK</th><th class="px-4 py-3">Nama Penerima</th><th class="px-4 py-3">Program</th><th class="px-4 py-3">Periode</th><th class="px-4 py-3">Nominal</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Aksi</th></tr></thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    ${DB.bansos.map(b => `
+                                        <tr>
+                                            <td class="px-4 py-3 font-mono text-xs">${b.nik}</td>
+                                            <td class="px-4 py-3 font-semibold">${b.nama}</td>
+                                            <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[11px] font-bold">${b.program}</span></td>
+                                            <td class="px-4 py-3 text-xs">${b.periode}</td>
+                                            <td class="px-4 py-3 text-xs font-semibold">${formatRp(b.nominal)}</td>
+                                            <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${b.status==='Tersalurkan'?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-800'}">${b.status}</span></td>
+                                            <td class="px-4 py-3 text-right"><button onclick="toggleBansosStatus(${b.id})" class="px-2 py-1 rounded bg-slate-100 text-xs font-semibold mr-1">Ubah Status</button><button onclick="deleteBansos(${b.id})" class="text-rose-600"><i class="fa-solid fa-trash"></i></button></td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        function openBansosModal() {
+            openModal('Tambah Penerima Bansos', `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div><label class="text-xs font-semibold">NIK</label><input id="bn-nik" value="${DB.penduduk[0]?.nik||''}" class="w-full px-3 py-2 rounded-xl border text-sm font-mono"></div>
+                    <div><label class="text-xs font-semibold">Nama Penerima</label><input id="bn-nama" value="${DB.penduduk[0]?.nama||''}" class="w-full px-3 py-2 rounded-xl border text-sm"></div>
+                    <div><label class="text-xs font-semibold">Program</label><select id="bn-prog" class="w-full px-3 py-2 rounded-xl border text-sm"><option>BLT-DD</option><option>PKH</option><option>BPNT</option></select></div>
+                    <div><label class="text-xs font-semibold">Nominal (Rp)</label><input id="bn-nom" type="number" value="300000" class="w-full px-3 py-2 rounded-xl border text-sm"></div>
+                </div>
+            `, `<button onclick="closeModal()" class="px-4 py-2 rounded-xl border text-xs">Batal</button><button onclick="saveBansos()" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">Simpan</button>`);
+        }
+        function saveBansos() {
+            DB.bansos.push({ id: nextId(DB.bansos), nik: document.getElementById('bn-nik').value, nama: document.getElementById('bn-nama').value, program: document.getElementById('bn-prog').value, periode: 'Desember 2026', nominal: Number(document.getElementById('bn-nom').value||0), status: 'Belum Diambil' });
+            saveDB(); closeModal(); renderBansos(document.getElementById('main-content')); toast('Penerima bansos ditambahkan');
+        }
+        function toggleBansosStatus(id) { const b = DB.bansos.find(x => x.id === id); b.status = b.status==='Tersalurkan'?'Belum Diambil':'Tersalurkan'; saveDB(); renderBansos(document.getElementById('main-content')); }
+        function deleteBansos(id) { DB.bansos = DB.bansos.filter(x => x.id !== id); saveDB(); renderBansos(document.getElementById('main-content')); toast('Data dihapus', 'warning'); }
+
+        /* =========================================================
+           15. MODULE 10: PETA DIGITAL (LEAFLET + OPENSTREETMAP)
+           ========================================================= */
+        function renderPeta(c) {
+            c.innerHTML = `
+                <div class="fade-in space-y-4">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <div class="text-sm font-bold text-slate-800">Peta Interaktif ${DB.settings.namaDesa}</div>
+                            <div class="text-xs text-slate-500">Berbasis OpenStreetMap &bull; Klik marker untuk melihat detail lokasi</div>
+                        </div>
+                        <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-semibold">${DB.peta.length} Titik Lokasi</span>
+                    </div>
+                    <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+                        <div id="leaflet-map" class="w-full h-[460px]"></div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        ${DB.peta.map(m => `
+                            <div class="bg-white rounded-xl border border-slate-200 p-3 text-xs">
+                                <span class="font-bold text-emerald-700">${m.kategori}</span>
+                                <div class="font-bold text-slate-800 mt-0.5">${m.nama}</div>
+                                <div class="text-slate-500 mt-0.5">${m.ket}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+            setTimeout(() => {
+                const mapEl = document.getElementById('leaflet-map');
+                if (!mapEl || typeof L === 'undefined') return;
+                leafletMap = L.map('leaflet-map').setView([DB.settings.lat, DB.settings.lng], 14);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '&copy; OpenStreetMap contributors'
+                }).addTo(leafletMap);
+                DB.peta.forEach(m => {
+                    L.marker([m.lat, m.lng]).addTo(leafletMap)
+                        .bindPopup(`<div class="text-xs"><strong>${m.nama}</strong><br><span style="color:#047857">${m.kategori}</span><br>${m.ket}</div>`);
+                });
+            }, 100);
+        }
+
+        /* =========================================================
+           16. MODULE 11: UMKM DESA
+           ========================================================= */
+        function renderUMKM(c) {
+            const canEdit = ['admin','perangkat','sekdes'].includes(currentRole);
+            c.innerHTML = `
+                <div class="fade-in space-y-4">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between">
+                        <div class="text-sm font-bold text-slate-800">Katalog UMKM & Produk Lokal Desa</div>
+                        ${canEdit ? `<button onclick="openUMKMModal()" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold"><i class="fa-solid fa-plus mr-1.5"></i>Tambah UMKM</button>` : ''}
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                        ${DB.umkm.map(u => `
+                            <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
+                                <div class="h-32 bg-gradient-to-br from-emerald-700 to-navy-900 p-4 flex flex-col justify-between text-white">
+                                    <span class="self-start px-2.5 py-0.5 rounded-full bg-white/20 text-[10px] font-bold uppercase tracking-wider">${u.kategori}</span>
+                                    <div class="font-extrabold text-lg leading-tight">${u.nama}</div>
+                                </div>
+                                <div class="p-4 flex-1 flex flex-col justify-between">
+                                    <div>
+                                        <div class="text-xs text-slate-500 mb-1"><i class="fa-solid fa-user mr-1"></i>Pemilik: ${u.pemilik}</div>
+                                        <div class="text-sm font-bold text-emerald-700 mb-2">${u.harga}</div>
+                                        <p class="text-xs text-slate-600 leading-relaxed">${u.deskripsi}</p>
+                                    </div>
+                                    <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                                        <a href="https://wa.me/${u.wa}" target="_blank" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"><i class="fa-brands fa-whatsapp mr-1.5"></i>Pesan WA</a>
+                                        ${canEdit ? `<button onclick="deleteUMKM(${u.id})" class="text-xs text-rose-600 hover:underline">Hapus</button>` : ''}
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+        function openUMKMModal() {
+            openModal('Tambah UMKM Desa', `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="sm:col-span-2"><label class="text-xs font-semibold">Nama Usaha / Produk</label><input id="um-nama" class="w-full px-3 py-2 rounded-xl border text-sm"></div>
+                    <div><label class="text-xs font-semibold">Pemilik</label><input id="um-pemilik" class="w-full px-3 py-2 rounded-xl border text-sm"></div>
+                    <div><label class="text-xs font-semibold">Kategori</label><input id="um-kat" placeholder="Kuliner / Pertanian" class="w-full px-3 py-2 rounded-xl border text-sm"></div>
+                    <div><label class="text-xs font-semibold">Harga</label><input id="um-harga" placeholder="Rp 25.000" class="w-full px-3 py-2 rounded-xl border text-sm"></div>
+                    <div><label class="text-xs font-semibold">No. WhatsApp (628...)</label><input id="um-wa" placeholder="62812..." class="w-full px-3 py-2 rounded-xl border text-sm"></div>
+                    <div class="sm:col-span-2"><label class="text-xs font-semibold">Deskripsi</label><textarea id="um-desk" rows="2" class="w-full px-3 py-2 rounded-xl border text-sm"></textarea></div>
+                </div>
+            `, `<button onclick="closeModal()" class="px-4 py-2 rounded-xl border text-xs">Batal</button><button onclick="saveUMKM()" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">Simpan</button>`);
+        }
+        function saveUMKM() {
+            DB.umkm.unshift({ id: nextId(DB.umkm), nama: document.getElementById('um-nama').value || 'UMKM Baru', pemilik: document.getElementById('um-pemilik').value || '-', kategori: document.getElementById('um-kat').value || 'Umum', harga: document.getElementById('um-harga').value || '-', wa: document.getElementById('um-wa').value || '62812', deskripsi: document.getElementById('um-desk').value || '-' });
+            saveDB(); closeModal(); renderUMKM(document.getElementById('main-content')); toast('UMKM berhasil ditambahkan');
+        }
+        function deleteUMKM(id) { DB.umkm = DB.umkm.filter(x => x.id !== id); saveDB(); renderUMKM(document.getElementById('main-content')); toast('UMKM dihapus', 'warning'); }
+
+        /* =========================================================
+           17. MODULE 12: INFORMASI DESA
+           ========================================================= */
+        function renderInformasi(c) {
+            const s = DB.settings;
+            const canEdit = ['admin','sekdes'].includes(currentRole);
+            c.innerHTML = `
+                <div class="fade-in space-y-5">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                        <h3 class="text-lg font-extrabold text-slate-800">Profil ${s.namaDesa}</h3>
+                        <p class="text-sm text-slate-600 mt-1">${s.alamatKantor} &bull; ${s.kecamatan}, ${s.kabupaten}, ${s.provinsi}</p>
+                        <div class="mt-4 grid md:grid-cols-2 gap-4">
+                            <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-100">
+                                <div class="text-xs font-bold uppercase text-emerald-700 mb-1">Visi Desa</div>
+                                <p class="text-sm font-semibold text-emerald-950">"${s.visi}"</p>
+                            </div>
+                            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                                <div class="text-xs font-bold uppercase text-slate-600 mb-1">Misi Desa</div>
+                                <ul class="text-xs text-slate-700 space-y-1 list-disc pl-4">${s.misi.map(m => `<li>${m}</li>`).join('')}</ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid md:grid-cols-3 gap-4">
+                        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                            <h4 class="font-bold text-sm text-slate-800 mb-3">Struktur Pemerintahan</h4>
+                            <div class="space-y-2.5">
+                                ${DB.struktur.map(st => `
+                                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                                        <div class="text-[11px] font-bold text-emerald-700 uppercase">${st.jabatan}</div>
+                                        <div class="text-sm font-semibold text-slate-800">${st.nama}</div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                        <div class="md:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                            <div class="flex items-center justify-between mb-3">
+                                <h4 class="font-bold text-sm text-slate-800">Berita & Pengumuman Desa</h4>
+                                ${canEdit ? `<button onclick="openBeritaModal()" class="px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-bold"><i class="fa-solid fa-plus mr-1"></i>Tambah</button>` : ''}
+                            </div>
+                            <div class="space-y-3">
+                                ${DB.berita.map(b => `
+                                    <div class="p-4 rounded-xl border border-slate-200">
+                                        <div class="flex justify-between text-[11px] text-slate-500 mb-1"><span class="font-bold text-emerald-700">${b.kategori}</span><span>${b.tanggal}</span></div>
+                                        <div class="font-bold text-sm text-slate-800">${b.judul}</div>
+                                        <p class="text-xs text-slate-600 mt-1">${b.isi}</p>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        function openBeritaModal() {
+            openModal('Tambah Pengumuman / Berita', `
+                <div class="space-y-3">
+                    <div><label class="text-xs font-semibold">Judul</label><input id="br-judul" class="w-full px-3 py-2 rounded-xl border text-sm"></div>
+                    <div><label class="text-xs font-semibold">Kategori</label><select id="br-kat" class="w-full px-3 py-2 rounded-xl border text-sm"><option>Pengumuman</option><option>Kegiatan</option><option>Berita</option></select></div>
+                    <div><label class="text-xs font-semibold">Isi</label><textarea id="br-isi" rows="3" class="w-full px-3 py-2 rounded-xl border text-sm"></textarea></div>
+                </div>
+            `, `<button onclick="closeModal()" class="px-4 py-2 rounded-xl border text-xs">Batal</button><button onclick="saveBerita()" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold">Terbitkan</button>`);
+        }
+        function saveBerita() {
+            DB.berita.unshift({ id: nextId(DB.berita), tanggal: new Date().toISOString().split('T')[0], kategori: document.getElementById('br-kat').value, judul: document.getElementById('br-judul').value || 'Pengumuman Baru', isi: document.getElementById('br-isi').value || '-' });
+            saveDB(); closeModal(); renderInformasi(document.getElementById('main-content')); toast('Berita berhasil diterbitkan');
+        }
+
+        /* =========================================================
+           18. MODULE 13: PENGATURAN & BACKUP/RESTORE JSON
+           ========================================================= */
+        function renderPengaturan(c) {
+            const s = DB.settings;
+            c.innerHTML = `
+                <div class="fade-in grid md:grid-cols-2 gap-5">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3">
+                        <h3 class="font-bold text-base text-slate-800"><i class="fa-solid fa-building-columns text-emerald-700 mr-2"></i>Identitas Pemerintah Desa</h3>
+                        <div><label class="text-xs font-semibold text-slate-600">Nama Desa</label><input id="set-nama" value="${s.namaDesa}" class="w-full px-3 py-2 rounded-xl border text-sm"></div>
+                        <div><label class="text-xs font-semibold text-slate-600">Kecamatan</label><input id="set-kec" value="${s.kecamatan}" class="w-full px-3 py-2 rounded-xl border text-sm"></div>
+                        <div><label class="text-xs font-semibold text-slate-600">Kabupaten</label><input id="set-kab" value="${s.kabupaten}" class="w-full px-3 py-2 rounded-xl border text-sm"></div>
+                        <div><label class="text-xs font-semibold text-slate-600">Nama Kepala Desa</label><input id="set-kades" value="${s.kepalaDesa}" class="w-full px-3 py-2 rounded-xl border text-sm"></div>
+                        <button onclick="saveSettings()" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold"><i class="fa-solid fa-save mr-1.5"></i>Simpan Identitas</button>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+                        <h3 class="font-bold text-base text-slate-800"><i class="fa-solid fa-database text-indigo-700 mr-2"></i>Pencadangan & Pemulihan Data</h3>
+                        <p class="text-xs text-slate-500 leading-relaxed">Seluruh data SMART VILLAGE disimpan di <code>localStorage</code> browser Anda. Lakukan pencadangan berkala ke file JSON.</p>
+                        <div class="space-y-2.5">
+                            <button onclick="backupJSON()" class="w-full px-4 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold flex items-center justify-center gap-2"><i class="fa-solid fa-download"></i>Download Backup JSON</button>
+                            <label class="w-full px-4 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer">
+                                <i class="fa-solid fa-upload"></i>Restore dari File JSON
+                                <input type="file" accept=".json" onchange="restoreJSON(event)" class="hidden">
+                            </label>
+                            <button onclick="resetSampleData()" class="w-full px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold flex items-center justify-center gap-2"><i class="fa-solid fa-rotate-left"></i>Reset ke Data Sampel Default</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        function saveSettings() {
+            DB.settings.namaDesa = document.getElementById('set-nama').value;
+            DB.settings.kecamatan = document.getElementById('set-kec').value;
+            DB.settings.kabupaten = document.getElementById('set-kab').value;
+            DB.settings.kepalaDesa = document.getElementById('set-kades').value;
+            saveDB(); toast('Identitas desa berhasil diperbarui');
+        }
+        function backupJSON() {
+            const blob = new Blob([JSON.stringify(DB, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `backup_smart_village_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            toast('File backup JSON berhasil diunduh');
+        }
+        function restoreJSON(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                try {
+                    const parsed = JSON.parse(ev.target.result);
+                    if (!parsed.settings || !parsed.penduduk) throw new Error();
+                    DB = parsed; saveDB(); navigate('dashboard'); toast('Data berhasil dipulihkan dari JSON');
+                } catch { toast('Format file JSON tidak valid', 'error'); }
+            };
+            reader.readAsText(file);
+        }
+        function resetSampleData() {
+            DB = getDefaultDB();
+            saveDB();
+            navigate('dashboard');
+            toast('Data sampel default berhasil dipulihkan', 'info');
+        }
+
+        /* =========================================================
+           19. INITIALIZATION
+           ========================================================= */
+        window.addEventListener('DOMContentLoaded', () => {
+            syncBrandText();
+            renderLoginRoles();
+            document.getElementById('footer-year').textContent = new Date().getFullYear();
+        });
+    </script>
+</body>
+</html>
